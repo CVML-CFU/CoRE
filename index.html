@@ -1,0 +1,514 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Watch the Vote Flip</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column of reading text; the stage is a two-column bench (graph left, read-outs right) that stacks on phones. */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --stage: #fbfcfd; --line: #d9dfe5;
+  --fg: #16202a; --muted: #5b6875; --accent: #0f766e; --accent-soft: #d7efec;
+  --ok: #2e8b57; --ok-soft: #dff1e6; --bad: #c8453b; --bad-soft: #f8e1de; --other: #8793a1;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1519; --surface: #172026; --stage: #131b20; --line: #2a3640;
+    --fg: #e6edf2; --muted: #9aa8b5; --accent: #4fc3b6; --accent-soft: #16383a;
+    --ok: #5cc28a; --ok-soft: #173326; --bad: #ef7a70; --bad-soft: #3b1f1d; --other: #7d8a98;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1519; --surface: #172026; --stage: #131b20; --line: #2a3640;
+  --fg: #e6edf2; --muted: #9aa8b5; --accent: #4fc3b6; --accent-soft: #16383a;
+  --ok: #5cc28a; --ok-soft: #173326; --bad: #ef7a70; --bad-soft: #3b1f1d; --other: #7d8a98;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 22px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0; }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 5vw, 40px); line-height: 1.1; margin: 4px 0 8px; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 18px; margin: 0 0 8px; }
+p { margin: 0; }
+.lede { max-width: 65ch; color: var(--muted); font-size: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.question { display: grid; gap: 8px; }
+.question .q { font-size: 16px; max-width: 70ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 500; }
+.note { font-size: 13px; color: var(--muted); max-width: 80ch; }
+.bench { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 820px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.stage { background: var(--stage); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 10px; min-width: 0; }
+canvas { width: 100%; display: block; border-radius: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); padding: 0 4px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.caption { min-height: 3.1em; font-size: 14px; padding: 0 4px; }
+.caption b { font-family: var(--font-display); }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px; font-family: var(--font-mono); font-size: 11.5px; }
+.steps span { border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; color: var(--muted); }
+.steps span.on { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.transport { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 4px 4px; }
+button, select, input[type="file"] { font: inherit; }
+button { background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px; cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+button:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="range"] { accent-color: var(--accent); min-width: 0; }
+#scrub { flex: 1 1 160px; }
+select { background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; }
+.side { display: grid; gap: 12px; min-width: 0; }
+.verdicts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.verdict { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--surface); min-width: 0; }
+.verdict .who { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.verdict .ans { font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.verdict .sub { font-size: 12.5px; color: var(--muted); }
+.verdict.good { border-color: var(--ok); background: var(--ok-soft); }
+.verdict.poor { border-color: var(--bad); background: var(--bad-soft); }
+.pill { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 4px; }
+.good .pill { background: var(--ok); color: var(--surface); }
+.poor .pill { background: var(--bad); color: var(--surface); }
+.rows { display: grid; gap: 7px; }
+.row { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) 3.4em; gap: 8px; align-items: center; font-size: 13px; }
+.row .lab { color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
+.row .val { font-family: var(--font-mono); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.bar { height: 16px; background: var(--bg); border-radius: 4px; position: relative; overflow: hidden; }
+.bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--other); }
+.bar span { position: absolute; left: 6px; top: 0; font-size: 11.5px; line-height: 16px; white-space: nowrap; color: var(--fg); }
+.row.win .bar { outline: 2px solid var(--accent); outline-offset: 1px; }
+.empty { font-size: 13px; color: var(--muted); }
+.cbars { display: flex; align-items: flex-end; gap: 4px; height: 150px; padding-top: 16px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+.cb { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.cb i { display: block; width: 100%; min-height: 1px; border-radius: 3px 3px 0 0; }
+.cb .v { font-family: var(--font-mono); font-size: 10px; white-space: nowrap; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+.cb .n { position: absolute; bottom: -18px; font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+.cb.run .v { font-weight: 600; }
+.cb.win i { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cb.dim { opacity: .45; }
+.readout { font-family: var(--font-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 22px; }
+.ctl label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.ctl output { font-family: var(--font-mono); font-size: 12.5px; }
+.ctl input { width: 100%; }
+.ctl small { color: var(--muted); font-size: 12px; }
+.loader { display: grid; gap: 10px; }
+.loader .line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+textarea { width: 100%; min-height: 70px; font-family: var(--font-mono); font-size: 12px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 7px; padding: 8px; }
+pre { margin: 0; overflow-x: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 10px; font-family: var(--font-mono); font-size: 12px; }
+.err { color: var(--bad); font-size: 13px; }
+.how { display: grid; gap: 10px; max-width: 72ch; }
+.payrow { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 10px; align-items: end; margin-bottom: 10px; }
+.payrow .lab { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.strip { display: flex; align-items: flex-end; gap: 1px; height: 64px; border-bottom: 1px solid var(--line); min-width: 0; }
+.strip i { flex: 1 1 0; min-width: 0; border-radius: 2px 2px 0 0; }
+#pay .note { margin: 2px 0 10px; }
+.how ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+</style>
+
+<main class="wrap">
+  <header>
+    <p class="eyebrow">CoRE · consensus rewards via equilibrium</p>
+    <h1>Watch the Vote Flip</h1>
+    <p class="lede">A model answers one question 64 times. Majority voting takes the most common answer. CoRE asks which group of answers agrees with itself most strongly, and that can be a smaller group.</p>
+  </header>
+
+  <section class="panel question" aria-label="Question">
+    <p class="q" id="qText"></p>
+    <div class="meta" id="qMeta"></div>
+    <p class="note" id="qNote"></p>
+  </section>
+
+  <section class="bench" aria-label="Animation">
+    <div class="stage">
+      <canvas id="cv" role="img" aria-label="All roll-outs form one graph. In each round weight flows to one group of linked roll-outs, that group is taken out, and the dynamics run again on the smaller graph."></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--ok)"></i>correct answer</span>
+        <span><i class="dot" style="background:var(--bad)"></i>most common wrong answer</span>
+        <span>other answers stay grey</span>
+        <span>dashed ring = taken out of the graph</span>
+        <span>dot size = weight held</span>
+      </div>
+      <div class="steps" id="steps" aria-hidden="true"><span data-s="run">1 · Run on the whole graph</span><span data-s="found">2 · One group takes the weight</span><span data-s="peel">3 · Take it out</span><span data-s="reduce">4 · Rerun on what is left</span></div>
+      <p class="caption" id="caption" aria-live="polite"></p>
+      <div class="transport">
+        <button class="primary" id="play" type="button">Pause</button>
+        <button id="restart" type="button">Restart</button>
+        <input id="scrub" type="range" min="0" max="1" value="0" aria-label="Position in the animation">
+        <select id="speed" aria-label="Speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="verdicts">
+        <div class="verdict" id="vMaj"><div class="who">Majority vote</div><div class="ans" id="vMajAns"></div><div class="sub" id="vMajSub"></div></div>
+        <div class="verdict" id="vCore"><div class="who">CoRE</div><div class="ans" id="vCoreAns"></div><div class="sub" id="vCoreSub"></div></div>
+      </div>
+      <div class="panel">
+        <h2>Weight by answer</h2>
+        <div class="rows" id="mass"></div>
+      </div>
+      <div class="panel">
+        <h2>Cohesion of each group</h2>
+        <p class="note" style="margin-bottom:8px">One bar per round. A bar climbs while its round runs and stops at that group&#39;s cohesion. The number shown is the exact value of x<sup>⊤</sup>Wx at the current replicator step. The tallest bar wins, whichever round found it.</p>
+        <div class="rows" id="rounds"></div>
+        <p class="note" id="check" style="margin-top:8px"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Rewards">
+    <h2>What each roll-out is paid</h2>
+    <div id="pay"></div>
+  </section>
+
+  <section class="panel" aria-label="Settings">
+    <h2>Settings</h2>
+    <div class="controls">
+      <div class="ctl"><label for="kappa">Answer-only floor κ <output id="kappaOut"></output></label><input id="kappa" type="range" min="0" max="1" step="0.05"><small>At 1, reasoning is ignored and only the answer counts.</small></div>
+      <div class="ctl"><label for="tau">Confidence temperature τ <output id="tauOut"></output></label><input id="tau" type="range" min="0.05" max="1" step="0.05"><small>Lower values trust confident roll-outs more.</small></div>
+      <div class="ctl"><label for="alpha">Self-penalty α <output id="alphaOut"></output></label><input id="alpha" type="range" min="0" max="0.5" step="0.05"><small>Stops a single roll-out from winning alone.</small></div>
+      <div class="ctl" style="align-self:end"><button id="paper" type="button">Use the paper's setting</button></div>
+    </div>
+  </section>
+
+  <section class="panel loader" aria-label="Load real roll-outs">
+    <h2>Run it on real roll-outs</h2>
+    <p class="note">Export one question from a roll-out dump, then load the file here. The page recomputes everything from the exported similarities and confidences.</p>
+    <pre>python paper_final/demo/export_rollouts.py --dump &lt;dump&gt;.jsonl --dataset &lt;task&gt;/test.json \
+    --model "Qwen2.5-Math-7B" --task "MATH-L4" --match "angle STR" --out core_demo_question.json</pre>
+    <div class="line">
+      <input id="file" type="file" accept=".json,application/json" aria-label="Exported question file">
+      <button id="useIll" type="button">Back to the example</button>
+    </div>
+    <textarea id="paste" placeholder="…or paste the exported JSON here" aria-label="Exported JSON"></textarea>
+    <div class="line"><button id="loadPaste" type="button">Load pasted JSON</button><span class="err" id="err" role="alert"></span></div>
+  </section>
+
+  <section class="how" aria-label="How it works">
+    <h2>What the animation shows</h2>
+    <ol>
+      <li><b>Round 1.</b> Every roll-out starts with equal weight. Roll-outs that share an answer support each other, more strongly when their reasoning reads alike and when the model was confident. Weight flows to the best-supported group. Starting equal favours the largest group.</li>
+      <li><b>Set aside, run again.</b> That group is removed and the same dynamics run on the rest, which lets smaller groups surface.</li>
+      <li><b>Compare.</b> Each group found gets a cohesion score: how strongly its members support one another. The highest score becomes the pseudo-label.</li>
+      <li><b>Pay.</b> Each roll-out is rewarded by how strongly the chosen group supports it, so roll-outs with other answers get nothing and close members get the most. The group's cohesion also becomes the gate: how much this question counts in the training update.</li>
+    </ol>
+    <p class="note">This mirrors the released implementation (<span style="font-family:var(--font-mono)">ec_consensus/core.py</span>): affinity A<sub>ij</sub> = κ + (1−κ)·K<sub>rsn</sub> for equal answers, confidence weights exp((c−c<sub>max</sub>)/τ), payoff A′ − αI, replicator dynamics from the barycenter, then peeling.</p>
+  </section>
+</main>
+
+<script>
+/*SIM-START*/
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function makeIllustrative(){
+  const rnd=mulberry32(27274), g=()=>{let u=0,v=0;while(!u)u=rnd();v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307*v);};
+  const spec=[["35°",14,.62,-.30,false],["75°",8,.80,-.25,true]];
+  const others=["105°","40°","70°","145°","110°","65°","115°","140°","55°","5°","150°","80°"], sizes=[6,5,5,4,4,3,3,2,2,2,1,1];
+  others.forEach((a,i)=>spec.push([a,sizes[i],.58+.12*rnd(),-.42,false]));
+  const answers=[],valid=[],correct=[],conf=[],base=[],cid=[];
+  spec.forEach((s,c)=>{for(let k=0;k<s[1];k++){answers.push(s[0]);valid.push(true);correct.push(s[4]);conf.push(s[3]+.05*g());base.push(s[2]);cid.push(c);}});
+  for(let k=0;k<4;k++){answers.push("");valid.push(false);correct.push(false);conf.push(-.9+.05*g());base.push(.6);cid.push(1000+k);}
+  const mean=f=>{let s=0,n=0;conf.forEach((c,i)=>{if(f(i)){s+=c;n++;}});return s/n;};
+  const shift=.05-(mean(i=>cid[i]===1)-mean(i=>cid[i]===0));
+  conf.forEach((c,i)=>{if(cid[i]===1)conf[i]=c+shift;});
+  const N=answers.length,K=[];
+  for(let i=0;i<N;i++){K.push(new Array(N).fill(1));}
+  for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const b=cid[i]===cid[j]?base[i]:.6;const v=Math.min(1,Math.max(.5,b+.04*g()));K[i][j]=K[j][i]=v;}
+  return {format:"core-demo-v1",illustrative:true,meta:{model:"Qwen2.5-Math-7B",task:"MATH-L4",n:N,kappa:.1,alpha:.1,tau:.25},
+    question:"With ST ∥ QR, ∠P = 40° and ∠Q = 35°, find the measure of ∠STR in degrees. (Diagram omitted.)",ground_truth:"75°",
+    answers,valid,correct,conf,K};
+}
+function normalize(d){
+  if(!d||!Array.isArray(d.answers)||!Array.isArray(d.K))throw new Error("This is not an exported question file (missing answers or K).");
+  const N=d.answers.length;
+  if(d.K.length!==N||d.K.some(r=>!Array.isArray(r)||r.length!==N))throw new Error("K must be an N×N matrix matching the "+N+" roll-outs.");
+  const valid=d.valid||d.answers.map(a=>a!==""), correct=d.correct||new Array(N).fill(false);
+  const index=new Map(), cls=[], labels=[];
+  for(let i=0;i<N;i++){const key=valid[i]?"a:"+d.answers[i]:"n:"+i;if(!index.has(key)){index.set(key,labels.length);labels.push(valid[i]?String(d.answers[i]):"no answer");}cls.push(index.get(key));}
+  const conf=Array.isArray(d.conf)&&d.conf.some(c=>typeof c==="number"&&isFinite(c))?d.conf:null;
+  return {N,cls,labels,valid,correct,conf,K:d.K,question:d.question||"",gt:d.ground_truth,meta:d.meta||{},expected:d.expected||null,illustrative:!!d.illustrative};
+}
+function simulate(ds,p){
+  const N=ds.N,kappa=p.kappa,tau=Math.max(p.tau,1e-6),alpha=p.alpha,C=alpha,tmax=200,tol=1e-6,thr=1/(10*N);
+  let w=null;
+  if(ds.conf){let cm=-Infinity;ds.conf.forEach(c=>{if(typeof c==="number"&&isFinite(c)&&c>cm)cm=c;});w=ds.conf.map(c=>typeof c==="number"&&isFinite(c)?Math.exp((c-cm)/tau):0);}
+  const A=new Float64Array(N*N);
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(i!==j&&ds.cls[i]===ds.cls[j]){let a=kappa+(1-kappa)*ds.K[i][j];if(w)a*=Math.sqrt(w[i]*w[j]);A[i*N+j]=a;}}
+  const W=new Float64Array(N*N);for(let i=0;i<N;i++)for(let j=0;j<N;j++)W[i*N+j]=A[i*N+j]+C-(i===j?alpha:0);
+  const mul=(M,z)=>{const o=new Float64Array(N);for(let i=0;i<N;i++){let s=0;const r=i*N;for(let j=0;j<N;j++)s+=M[r+j]*z[j];o[i]=s;}return o;};
+  const dot=(a,b)=>{let s=0;for(let i=0;i<N;i++)s+=a[i]*b[i];return s;};
+  function run(seed){
+    let z=Float64Array.from(seed),s=0;for(let i=0;i<N;i++)s+=z[i];for(let i=0;i<N;i++)z[i]/=s;
+    const frames=[Float64Array.from(z)];let conv=false,it=0;
+    for(it=1;it<=tmax;it++){
+      const Wz=mul(W,z),den=dot(z,Wz);if(den<=0)break;
+      const zn=new Float64Array(N);let ss=0;for(let i=0;i<N;i++){zn[i]=z[i]*Wz[i]/den;ss+=zn[i];}
+      if(ss<=0)break;let diff=0;for(let i=0;i<N;i++){zn[i]/=ss;diff+=Math.abs(zn[i]-z[i]);}
+      frames.push(Float64Array.from(zn));z=zn;if(diff<tol){conv=true;break;}
+    }
+    return {z,frames,conv,iters:Math.min(it,tmax),obj:dot(z,mul(W,z)),trace:frames.map(fr=>dot(fr,mul(W,fr)))};
+  }
+  const rounds=[];let remaining=new Array(N).fill(true),best=-1,bestObj=-Infinity;
+  while(remaining.some(Boolean)){
+    const r=run(remaining.map(b=>b?1:0));r.active=remaining.slice();
+    r.support=[];for(let i=0;i<N;i++)if(r.z[i]>thr)r.support.push(i);
+    const m=new Map();r.support.forEach(i=>m.set(ds.cls[i],(m.get(ds.cls[i])||0)+r.z[i]));
+    let top=-1,tm=0;m.forEach((v,c)=>{if(v>tm){tm=v;top=c;}});
+    r.cls=top;r.pure=tm>=0.6;r.cohesion=r.obj-C;r.coh=r.trace.map(v=>v-C);rounds.push(r);
+    if(r.obj>bestObj){bestObj=r.obj;best=rounds.length-1;}
+    const next=remaining.map((b,i)=>b&&!(r.z[i]>thr));
+    if(!r.support.length||next.filter(Boolean).length===remaining.filter(Boolean).length)break;
+    remaining=next;
+  }
+  const zb=rounds[best].z,zs=new Float64Array(N);let s=0;for(let i=0;i<N;i++){if(zb[i]>thr){zs[i]=zb[i];s+=zb[i];}}for(let i=0;i<N;i++)zs[i]/=s;
+  const mass=new Map(),count=new Map();let any=false;
+  for(let i=0;i<N;i++){if(!ds.valid[i])continue;any=true;const c=ds.cls[i];mass.set(c,(mass.get(c)||0)+zs[i]);count.set(c,(count.get(c)||0)+1);}
+  if(!any)for(let i=0;i<N;i++){const c=ds.cls[i];mass.set(c,(mass.get(c)||0)+zs[i]);count.set(c,(count.get(c)||0)+1);}
+  let label=-1;mass.forEach((v,c)=>{if(label<0||v>mass.get(label)||(v===mass.get(label)&&(count.get(c)>count.get(label)||(count.get(c)===count.get(label)&&c<label))))label=c;});
+  const sv=mul(A,zs);let smax=0;for(let i=0;i<N;i++)if(sv[i]>smax)smax=sv[i];
+  const rewards=Array.from(sv,v=>smax>0?v/smax:0),gate=dot(zs,sv);
+  const votes=new Map();for(let i=0;i<N;i++)if(ds.valid[i])votes.set(ds.cls[i],(votes.get(ds.cls[i])||0)+1);
+  let maj=-1;votes.forEach((v,c)=>{if(maj<0||v>votes.get(maj))maj=c;});
+  const isCorrect=c=>ds.cls.some((x,i)=>x===c&&ds.correct[i]);
+  return {A,w,rounds,best,zs,label,rewards,gate,maj,majCount:maj<0?0:votes.get(maj),votes,isCorrect};
+}
+/*SIM-END*/
+
+(function(){
+  const $=id=>document.getElementById(id), cv=$("cv"), ctx=cv.getContext("2d");
+  const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let ds, sim, P, ticks=[], tick=0, playing=!reduce, layout=null, last=0, acc=0;
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const fmt=(x,d=2)=>Number(x).toFixed(d);
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  function classSizes(){const m=new Map();ds.cls.forEach(c=>m.set(c,(m.get(c)||0)+1));return m;}
+  function kindOf(c){ // colour role of an answer class
+    if(sim.isCorrect(c))return "ok";
+    let big=-1,bn=0;classSizes().forEach((n,k)=>{if(!sim.isCorrect(k)&&ds.valid[ds.cls.indexOf(k)]&&n>bn){bn=n;big=k;}});
+    return c===big?"bad":"other";
+  }
+  function buildLayout(){
+    // Roll-outs start scattered and mixed; each round's group is laid out only when that round finds it.
+    const N=ds.N,rnd=mulberry32(4242),cols=Math.ceil(Math.sqrt(N*1.45)),rows=Math.ceil(N/cols);
+    const order=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+    const home=new Array(N);
+    order.forEach((i,k)=>{const c=k%cols,r=Math.floor(k/cols);home[i]={x:(c+.5+(rnd()-.5)*.5)/cols,y:(r+.5+(rnd()-.5)*.5)/rows};});
+    const group=new Array(N).fill(-1),slot=new Array(N).fill(0);
+    sim.rounds.forEach((r,ri)=>{[...r.support].sort((a,b)=>r.z[b]-r.z[a]).forEach((i,k)=>{if(group[i]<0){group[i]=ri;slot[i]=k;}});});
+    layout={home,group,slot,cols,rows};
+  }
+  function buildTicks(){
+    ticks=[];
+    sim.rounds.forEach((r,ri)=>{
+      const big=ri<2,n=r.frames.length,m=big?130:Math.min(8,n),pk=big?24:4,last=ri===sim.rounds.length-1;
+      // Rounds 1-2: space the frames by how much weight the group has gathered, so the pull-together plays evenly and slowly.
+      // M[f] = total weight moved up to step f. Frames are placed at even amounts of movement and interpolated between steps.
+      let M=null,fp=0;
+      if(big){M=[0];for(let f=1;f<n;f++){let d=0;for(let i=0;i<ds.N;i++)d+=Math.abs(r.frames[f][i]-r.frames[f-1][i]);M.push(M[f-1]+d);}}
+      for(let k=0;k<m;k++){let f;
+        if(big&&n>1&&M[n-1]>0){const tg=M[n-1]*k/(m-1);while(fp<n-2&&M[fp+1]<tg)fp++;const d=M[fp+1]-M[fp];f=k===m-1?n-1:Math.min(n-1,fp+(d>0?Math.max(0,Math.min(1,(tg-M[fp])/d)):0));}
+        else if(big)f=0;
+        else f=m===1?0:Math.round(k*(n-1)/(m-1));
+        ticks.push({ph:"run",ri,f});}
+      for(let k=0;k<(big?16:2);k++)ticks.push({ph:"found",ri,f:n-1});
+      for(let k=0;k<pk;k++)ticks.push({ph:"peel",ri,f:n-1,u:(k+1)/pk});
+      if(!last){const rd=big?16:2;for(let k=0;k<rd;k++)ticks.push({ph:"reduce",ri,f:n-1,u:(k+1)/rd});}
+    });
+    const F=sim.rounds[sim.best].frames.length-1;
+    for(let k=0;k<16;k++)ticks.push({ph:"verdict",ri:sim.best,f:F});
+    for(let k=0;k<30;k++)ticks.push({ph:"rewards",ri:sim.best,f:F,g:Math.min(1,k/22)});
+    $("scrub").max=ticks.length-1;
+  }
+  function recompute(restart){
+    sim=simulate(ds,P);buildLayout();buildTicks();
+    if(restart){tick=reduce?ticks.length-1:0;playing=!reduce;}else tick=Math.min(tick,ticks.length-1);
+    staticUI();render();
+  }
+  function label(c){return ds.labels[c];}
+  function staticUI(){
+    $("qText").textContent=ds.question||"(question text not included in this file)";
+    const nc=ds.correct.filter(Boolean).length;
+    $("qMeta").innerHTML=`<span>ground truth <b>${esc(ds.gt)}</b></span><span>roll-outs <b>${ds.N}</b></span><span>correct roll-outs <b>${nc}</b></span>`+
+      (ds.meta.model?`<span>model <b>${esc(ds.meta.model)}</b></span>`:"")+(ds.meta.task?`<span>task <b>${esc(ds.meta.task)}</b></span>`:"");
+    $("qNote").textContent=ds.illustrative
+      ?"This question is from the paper: 14 of 64 roll-outs answer 35°, 8 answer 75°, the confidence gap is +0.05 nats, and CoRE recovers 75° where the vote fails. The pairwise reasoning similarities and the split of the other 42 roll-outs are illustrative here. Load an exported file below to run the real ones."
+      :"Real roll-outs loaded from an exported file. Similarities and confidences are the measured ones.";
+    const mOK=sim.maj>=0&&sim.isCorrect(sim.maj);
+    $("vMaj").className="verdict "+(mOK?"good":"poor");
+    $("vMajAns").innerHTML=esc(sim.maj<0?"none":label(sim.maj))+`<span class="pill">${mOK?"correct":"wrong"}</span>`;
+    $("vMajSub").textContent=`${sim.majCount} of ${ds.N} roll-outs`;
+    ["kappa","tau","alpha"].forEach(k=>{$(k).value=P[k];$(k+"Out").textContent=fmt(P[k]);});
+    let chk="";
+    if(ds.expected){const same=String(ds.expected.core)===String(label(sim.label));
+      const paper=Math.abs(P.kappa-(ds.meta.kappa??.1))<1e-9&&Math.abs(P.tau-(ds.meta.tau??.25))<1e-9&&Math.abs(P.alpha-(ds.meta.alpha??.1))<1e-9;
+      chk=paper?`Python pipeline for this file: CoRE → ${ds.expected.core}, gate ${fmt(ds.expected.gate,3)}. This page: ${same&&Math.abs(ds.expected.gate-sim.gate)<0.01?"same result.":"CoRE → "+label(sim.label)+", gate "+fmt(sim.gate,3)+" (differs)."}`
+        :"Settings differ from the exported run, so the Python result is not compared.";}
+    $("check").textContent=chk;
+  }
+  function row(lab,frac,text,val,color,win){return `<div class="row${win?" win":""}"><span class="lab">${esc(lab)}</span><span class="bar"><i style="width:${Math.max(0,Math.min(1,frac))*100}%;background:${color}"></i><span>${esc(text)}</span></span><span class="val">${esc(val)}</span></div>`;}
+  function render(){
+    const t=ticks[tick],r=sim.rounds[t.ri],verdict=t.ph==="verdict"||t.ph==="rewards";
+    const f0=Math.floor(t.f),f1=Math.min(r.frames.length-1,f0+1),fw=t.f-f0;
+    let z=verdict?sim.zs:(fw>0?r.frames[f0].map((v,i)=>v+(r.frames[f1][i]-v)*fw):r.frames[f0]);
+    if(t.ph==="reduce"){const nx=sim.rounds[t.ri+1].frames[0];z=z.map((v,i)=>v+(nx[i]-v)*t.u);}
+    $("scrub").value=tick;$("play").textContent=playing?"Pause":(tick>=ticks.length-1?"Replay":"Play");
+    // weight by answer
+    const m=new Map();for(let i=0;i<ds.N;i++)m.set(ds.cls[i],(m.get(ds.cls[i])||0)+z[i]);
+    const groups={ok:0,bad:0,other:0},names={ok:[],bad:[]};
+    m.forEach((v,c)=>{const k=kindOf(c);groups[k]+=v;if(k!=="other"&&!names[k].includes(label(c)))names[k].push(label(c));});
+    $("mass").innerHTML=row("correct",groups.ok,names.ok.join(", ")||"not sampled",fmt(groups.ok*100,0)+"%","var(--ok)")+
+      row("wrong",groups.bad,names.bad.join(", ")||"none",fmt(groups.bad*100,0)+"%","var(--bad)")+
+      row("others",groups.other,"all other answers",fmt(groups.other*100,0)+"%","var(--other)");
+    // cohesion bars: one per round. r.coh[k] is the exact value of x'Wx after replicator step k.
+    const maxC=Math.max(...sim.rounds.map(x=>Math.max(x.cohesion,1e-9)));
+    const running=!verdict&&t.ph==="run",stepNow=Math.round(t.f);
+    const live=running?r.coh[f0]+(r.coh[f1]-r.coh[f0])*fw:0;
+    let bars="";const leg=[];
+    sim.rounds.forEach((x,i)=>{const run=running&&i===t.ri,done=verdict||i<t.ri||(i===t.ri&&t.ph!=="run");
+      const v=run?live:done?x.cohesion:0,k=x.pure?kindOf(x.cls):"other",win=verdict&&i===sim.best,showV=run||win||(done&&i<2);
+      bars+=`<div class="cb${win?" win":""}${run?" run":""}${verdict&&!win?" dim":""}"><span class="v">${showV?fmt(run?r.coh[stepNow]:v,3):""}</span><i style="height:${Math.max(0,Math.min(1,v/maxC))*100}%;background:var(--${k})"></i><span class="n">${i+1}</span></div>`;
+      if(done&&(i<3||win))leg.push(`${i+1} = ${esc(x.pure?label(x.cls):"mixed")} (${x.support.length}): ${fmt(x.cohesion,4)}`);});
+    const read=running?`round ${t.ri+1} · step ${stepNow} of ${r.frames.length-1} · x⊤Wx = ${fmt(r.coh[stepNow],4)}`
+      :verdict?`selected: round ${sim.best+1} · x⊤Wx = ${fmt(sim.rounds[sim.best].cohesion,4)}`
+      :`round ${t.ri+1} settled after ${r.frames.length-1} steps · x⊤Wx = ${fmt(r.cohesion,4)}`;
+    $("rounds").innerHTML=`<div class="cbars">${bars}</div><p class="readout">${read}</p><p class="empty">${leg.length?leg.join(" · ")+(sim.rounds.length>leg.length?" · …":""):"Round number below each bar; the answer, group size and final value appear here once a round settles."}</p>`;
+    // CoRE verdict
+    const vc=$("vCore");
+    if(verdict){const ok=sim.isCorrect(sim.label);vc.className="verdict "+(ok?"good":"poor");
+      $("vCoreAns").innerHTML=esc(label(sim.label))+`<span class="pill">${ok?"correct":"wrong"}</span>`;
+      const k=ds.cls.filter(c=>c===sim.label).length;$("vCoreSub").textContent=`${k} of ${ds.N} roll-outs · gate ${fmt(sim.gate,2)}`;
+    }else{vc.className="verdict";$("vCoreAns").textContent="deciding…";$("vCoreSub").textContent=`round ${t.ri+1} of ${sim.rounds.length}`;}
+    // caption
+    let cap;const ans=r.pure?label(r.cls):"a mix of leftover answers";
+    const nIn=r.active.filter(Boolean).length,nLeft=nIn-r.support.length;
+    if(t.ph==="run")cap=`<b>Round ${t.ri+1}: one run over ${t.ri===0?"all "+nIn:"the "+nIn+" remaining"} roll-outs</b> · step ${Math.round(t.f)} of ${r.frames.length-1}. `+(t.ri===0?"Weight starts equal. It flows along the links to the roll-outs that support each other most, and everyone else loses theirs.":"Same graph, minus the groups already taken out. Weight starts equal again and flows the same way.");
+    else if(t.ph==="found")cap=`<b>All the weight has settled on ${esc(ans)}</b> (${r.support.length} roll-outs). Cohesion ${fmt(r.cohesion,3)}.`;
+    else if(t.ph==="peel")cap=`<b>Take that group out of the graph.</b> Its ${r.support.length} roll-outs and their links are removed.`;
+    else if(t.ph==="reduce")cap=`<b>Reduced graph: ${nLeft} roll-outs left.</b> Their weight is reset to equal, and the dynamics run again over all of them.`;
+    else if(t.ph==="rewards")cap=`<b>Rewards.</b> The vote pays every roll-out that gave its answer the same amount. CoRE pays each roll-out by how strongly the chosen group supports it, and weights the whole question by the gate.`;
+    else cap=`<b>The most cohesive group wins: ${esc(label(sim.label))}.</b> `+(sim.label===sim.maj?"CoRE agrees with the vote here.":`The vote said ${esc(sim.maj<0?"nothing":label(sim.maj))}.`);
+    $("caption").innerHTML=cap;
+    document.querySelectorAll("#steps span").forEach(e=>e.classList.toggle("on",e.dataset.s===t.ph));
+    draw(t,r,z,verdict);
+    renderRewards(t);
+  }
+  function renderRewards(t){
+    const el=$("pay");
+    if(t.ph!=="rewards"){el.innerHTML='<p class="empty">Rewards appear here once the consensus is chosen.</p>';return;}
+    const g=1-Math.pow(1-t.g,3),rank={ok:0,bad:1,other:2},sz=classSizes(),kind=ds.cls.map(c=>kindOf(c));
+    const idx=[...Array(ds.N).keys()].sort((a,b)=>rank[kind[a]]-rank[kind[b]]||sz.get(ds.cls[b])-sz.get(ds.cls[a])||ds.cls[a]-ds.cls[b]);
+    const strip=v=>'<div class="strip">'+idx.map(i=>`<i style="height:${Math.max(3,v[i]*g*100)}%;background:${v[i]>0?"var(--"+kind[i]+")":"var(--line)"}"></i>`).join("")+'</div>';
+    const maj=ds.cls.map((c,i)=>ds.valid[i]&&c===sim.maj?1:0);
+    const mean=(v,f)=>{let s=0,n=0;for(let i=0;i<ds.N;i++)if(f(i)){s+=v[i];n++;}return n?s/n:0;};
+    const cor=i=>ds.correct[i];
+    el.innerHTML=`<div class="payrow"><span class="lab">Majority vote</span>${strip(maj)}</div><div class="payrow"><span class="lab">CoRE</span>${strip(sim.rewards)}</div>`+
+      `<p class="note">One bar per roll-out, grouped by answer: correct first, then the most common wrong answer, then the rest. Bar height is the reward, from 0 to 1. Correct roll-outs receive ${fmt(mean(maj,cor))} on average from the vote and ${fmt(mean(sim.rewards,cor))} from CoRE.</p>`+
+      row("gate",sim.gate*g,"weight of this question in the update; the vote always uses 1",fmt(sim.gate),"var(--accent)");
+  }
+  function draw(t,r,z,verdict){
+    const wCss=cv.clientWidth,narrow=wCss<520,hCss=Math.round(narrow?wCss*1.35:Math.min(wCss*0.68,500)),dpr=window.devicePixelRatio||1;
+    if(cv.width!==Math.round(wCss*dpr)||cv.height!==Math.round(hCss*dpr)){cv.width=Math.round(wCss*dpr);cv.height=Math.round(hCss*dpr);cv.style.height=hCss+"px";}
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,wCss,hCss);
+    const N=ds.N,L=layout,pad=12,head=22,barH=16;
+    const area=narrow?{x:pad,y:0,w:wCss-2*pad,h:hCss*0.54}:{x:pad,y:0,w:wCss*0.58-pad-8,h:hCss};
+    const pool={x:area.x,y:head+barH+14,w:area.w,h:area.h-(head+barH+14)-pad};
+    const shelf=narrow?{x:pad,y:hCss*0.54+head,w:wCss-2*pad,h:hCss*0.46-head-pad}:{x:wCss*0.58+12,y:head,w:wCss*0.42-12-pad,h:hCss-head-pad};
+    const rb=Math.max(3,Math.min(9,Math.min(pool.w/L.cols,pool.h/L.rows)*0.24));
+    const col={ok:css("--ok"),bad:css("--bad"),other:css("--other")},fg=css("--fg"),muted=css("--muted"),accent=css("--accent"),stage=css("--stage"),line=css("--line");
+    const kind=ds.cls.map(c=>kindOf(c)),lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
+    const mono=css("--font-mono")||"monospace";
+    // shelf: groups taken out of the graph, in order, shrinking until they all fit
+    const sizes=sim.rounds.map(x=>x.support.length);let sp=rb*1.9,cent;
+    for(;;){cent=[];let x=shelf.x,y=shelf.y,rowH=0,ok=true;
+      for(const n of sizes){const R=sp*(Math.sqrt(n)*0.62+0.7),wd=Math.max(2*R+6,46),ht=2*R+20;
+        if(x+wd>shelf.x+shelf.w&&x>shelf.x){x=shelf.x;y+=rowH;rowH=0;}
+        cent.push({x:x+wd/2,y:y+R+2,R});x+=wd;rowH=Math.max(rowH,ht);if(y+ht>shelf.y+shelf.h)ok=false;}
+      if(ok||sp<rb*0.8)break;sp*=0.94;}
+    const rp=Math.min(rb*0.85,sp*0.42);
+    const off=i=>{const g=L.group[i],k=L.slot[i],rr=sim.rounds[g].support.length===1?0:Math.sqrt(k+.5),a=k*2.399963;return [rr*Math.cos(a),rr*Math.sin(a)];};
+    const cur=t.ri,ph=t.ph,nAct=r.active.filter(Boolean).length,z0=1/nAct;
+    const out=g=>g>=0&&(verdict||g<cur||(g===cur&&ph==="reduce"));      // already on the shelf
+    const size=i=>rb*Math.max(0.42,Math.min(1.9,Math.pow(Math.max(z[i],0)*nAct,0.3)));
+    const S=new Array(N);let inGraph=0;
+    for(let i=0;i<N;i++){
+      const g=L.group[i],hx=pool.x+L.home[i].x*pool.w,hy=pool.y+L.home[i].y*pool.h;
+      let x=hx,y=hy,rad=size(i),rev=0,al=0.92,ghost=0,live=true;
+      if(out(g)){const o=off(i),c=cent[g];x=c.x+o[0]*sp*0.62;y=c.y+o[1]*sp*0.62;rad=rp;rev=1;al=verdict&&g!==sim.best?0.38:0.95;ghost=1;live=false;}
+      else if(g===cur){
+        if(ph==="run"){const zf=r.z[i];rev=ease(zf>z0*1.05?(z[i]-z0)/(zf-z0):t.f/Math.max(1,r.frames.length-1));}
+        else if(ph==="found")rev=1;
+        else{const u=ease(t.u),o=off(i),c=cent[g];x=lerp(hx,c.x+o[0]*sp*0.62,u);y=lerp(hy,c.y+o[1]*sp*0.62,u);rad=lerp(rad,rp,u);rev=1;ghost=u;live=false;}}
+      else if(rad<=rb*0.5)al=0.6;
+      if(live)inGraph++;
+      S[i]={x,y,rad,rev,al,g,hx,hy,ghost,live};
+    }
+    // headings, divider
+    ctx.globalAlpha=1;ctx.font=`500 11px ${mono}`;ctx.fillStyle=muted;ctx.textAlign="left";ctx.textBaseline="top";
+    ctx.fillText(`THE GRAPH: ${inGraph} ROLL-OUTS · WEIGHT SHARED AMONG THEM`,area.x,4);
+    ctx.fillText("GROUPS TAKEN OUT, IN ORDER",shelf.x,shelf.y-head+4);
+    ctx.strokeStyle=line;ctx.lineWidth=1;ctx.beginPath();
+    if(narrow){ctx.moveTo(pad,hCss*0.54);ctx.lineTo(wCss-pad,hCss*0.54);}else{ctx.moveTo(wCss*0.58,pad);ctx.lineTo(wCss*0.58,hCss-pad);}ctx.stroke();
+    // weight bar: one segment per answer; the whole bar is the total weight, which always sums to 1
+    if(!verdict){const m=new Map(),only=ph==="reduce";let tot=0;for(let i=0;i<N;i++)if(z[i]>0&&(!only||S[i].live)){m.set(ds.cls[i],(m.get(ds.cls[i])||0)+z[i]);tot+=z[i];}
+      if(tot>0)m.forEach((v,c)=>m.set(c,v/tot));
+      const rank={bad:0,ok:1,other:2},seg=[...m.entries()].sort((a,b)=>rank[kindOf(a[0])]-rank[kindOf(b[0])]||a[0]-b[0]);
+      let x=area.x,k=0;const by=head;ctx.textBaseline="middle";ctx.font=`600 11px ${mono}`;
+      for(const [c,v] of seg){const w=v*area.w,kd=kindOf(c);ctx.globalAlpha=kd==="other"?(k++%2?0.55:0.8):1;ctx.fillStyle=col[kd];ctx.fillRect(x,by,Math.max(0,w-1),barH);
+        if(w>58&&ds.valid[ds.cls.indexOf(c)]){ctx.globalAlpha=1;ctx.fillStyle=stage;ctx.textAlign="left";ctx.fillText(`${label(c).slice(0,8)} ${Math.round(v*100)}%`,x+5,by+barH/2+0.5);}
+        x+=w;}
+      ctx.globalAlpha=1;}
+    // holes left by roll-outs that were taken out
+    ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.strokeStyle=muted;
+    for(let i=0;i<N;i++){const q=S[i];if(q.ghost<=0||verdict)continue;ctx.globalAlpha=0.4*q.ghost;ctx.beginPath();ctx.arc(q.hx,q.hy,rb*0.75,0,6.2832);ctx.stroke();}
+    ctx.setLineDash([]);
+    // links between roll-outs with the same answer; they brighten as both ends gain weight
+    for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const a=sim.A[i*N+j];if(a<=0)continue;const p=S[i],q=S[j];let al;
+      if(p.live&&q.live){const mm=Math.min(1,nAct*Math.sqrt(Math.max(0,z[i]*z[j]))/3);al=0.05+0.4*Math.min(1,a)*mm;}
+      else if(p.g===q.g&&p.g>=0)al=0.14*Math.min(p.al,q.al);
+      else continue;
+      ctx.globalAlpha=al;ctx.strokeStyle=Math.min(p.rev,q.rev)>0.3?col[kind[i]]:muted;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}
+    // roll-outs: size is weight; colour appears as the group takes the weight
+    for(let i=0;i<N;i++){const q=S[i];ctx.beginPath();ctx.arc(q.x,q.y,q.rad,0,6.2832);
+      if(!ds.valid[i]){ctx.globalAlpha=q.al;ctx.fillStyle=stage;ctx.fill();ctx.strokeStyle=col.other;ctx.lineWidth=1.2;ctx.stroke();continue;}
+      ctx.globalAlpha=q.al;ctx.fillStyle=col.other;ctx.fill();
+      if(q.rev>0){ctx.globalAlpha=q.al*q.rev;ctx.fillStyle=col[kind[i]];ctx.fill();}
+      if(ph==="found"&&q.g===cur){ctx.globalAlpha=1;ctx.strokeStyle=fg;ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(q.x,q.y,q.rad+2.5,0,6.2832);ctx.stroke();}}
+    // shelf labels
+    const short=x=>{const a=x.pure?label(x.cls):"mixed";return a.length>9?a.slice(0,8)+"…":a;},roleOf=x=>x.pure?kindOf(x.cls):"other";
+    ctx.textAlign="center";
+    sim.rounds.forEach((x,g)=>{const shown=out(g)||(g===cur&&ph==="peel"&&t.u>=1);if(!shown)return;const c=cent[g],k=roleOf(x),win=verdict&&g===sim.best;
+      ctx.globalAlpha=verdict&&!win?0.5:1;ctx.font=`${win?700:500} 11px ${mono}`;ctx.fillStyle=k==="other"?muted:col[k];ctx.textBaseline="top";
+      ctx.fillText(`${g+1}. ${short(x)}`,c.x,c.y+c.R+3);
+      if(win){ctx.globalAlpha=1;ctx.strokeStyle=accent;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(c.x,c.y,c.R+1,0,6.2832);ctx.stroke();}});
+    if(verdict){ctx.globalAlpha=1;ctx.font=`500 12px ${mono}`;ctx.fillStyle=muted;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("Every roll-out has been grouped.",area.x+area.w/2,pool.y+pool.h/2);}
+  }
+  function frame(ts){
+    if(playing){const dt=Math.min(100,ts-last);acc+=dt*parseFloat($("speed").value);
+      const step=1000/22;let moved=false;while(acc>=step){acc-=step;if(tick<ticks.length-1){tick++;moved=true;}else{playing=false;acc=0;moved=true;break;}}
+      if(moved)render();}
+    last=ts;requestAnimationFrame(frame);
+  }
+  function setData(raw){ds=normalize(raw);P={kappa:ds.meta.kappa??.1,tau:ds.meta.tau??.25,alpha:ds.meta.alpha??.1};recompute(true);}
+  function tryLoad(text){$("err").textContent="";try{const d=JSON.parse(text);const keep=ds,keepP=P;try{setData(d);}catch(e){ds=keep;P=keepP;recompute(false);throw e;}}catch(e){$("err").textContent="Could not load: "+e.message;}}
+
+  $("play").addEventListener("click",()=>{if(tick>=ticks.length-1){tick=0;playing=true;}else playing=!playing;render();});
+  $("restart").addEventListener("click",()=>{tick=0;playing=true;acc=0;render();});
+  $("scrub").addEventListener("input",e=>{tick=+e.target.value;playing=false;render();});
+  ["kappa","tau","alpha"].forEach(k=>$(k).addEventListener("input",e=>{P[k]=+e.target.value;recompute(true);}));
+  $("paper").addEventListener("click",()=>{P={kappa:.1,tau:.25,alpha:.1};recompute(true);});
+  $("file").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>tryLoad(String(rd.result));rd.onerror=()=>{$("err").textContent="Could not read the file.";};rd.readAsText(f);});
+  $("loadPaste").addEventListener("click",()=>{const v=$("paste").value.trim();if(!v){$("err").textContent="Paste the exported JSON first.";return;}tryLoad(v);});
+  $("useIll").addEventListener("click",()=>{$("err").textContent="";$("file").value="";setData(makeIllustrative());});
+  new ResizeObserver(()=>{if(sim)render();}).observe(cv);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>render());
+  new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  setData(makeIllustrative());
+  requestAnimationFrame(ts=>{last=ts;requestAnimationFrame(frame);});
+})();
+</script>
+</body></html>
